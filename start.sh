@@ -10,6 +10,12 @@ echo "secrets initialization..."
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 db_secret_file="$SCRIPT_DIR/container-back/.secrets/db_pw.txt"
 quarkus_secret_file="$SCRIPT_DIR/container-back/.secrets/db.properties"
+
+if command -v cygpath > /dev/null 2>&1; then
+    db_secret_file="$(cygpath -w "$db_secret_file")"
+    quarkus_secret_file="$(cygpath -w "$quarkus_secret_file")"
+fi
+
 secret_db_name="db_password"
 secret_quarkus_name="db_pw_prop"
 db_secret_created=false

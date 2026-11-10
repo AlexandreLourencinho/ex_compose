@@ -5,7 +5,20 @@ volumes:
   postgres-autonomous-data:
 services:
   postgres:
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+      - DAC_OVERRIDE
     image: postgres:18
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 3s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password/pw.txt
@@ -14,8 +27,8 @@ services:
       - source: db_password
         target: /run/secrets/postgres_password/pw.txt
         mode: "0400"
-        uid: "999"
-        gid: "999"
+        uid: "0"
+        gid: "0"
     networks:
       autonomous-network:
         aliases:
@@ -23,6 +36,14 @@ services:
     volumes:
       - postgres-autonomous-data:/var/lib/postgresql
   quarkus:
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
       - autonomous-network
     secrets:
@@ -32,7 +53,7 @@ services:
         gid: "185"
         mode: "0400"
     environment:
-        - QUARKUS_CONFIG_LOCATIONS=file:/run/secrets/db_pw_prop/db.properties
+      - QUARKUS_CONFIG_LOCATIONS=file:/run/secrets/db_pw_prop/db.properties
     image: quarkus-app:latest
     build:
       context: ./container-back
