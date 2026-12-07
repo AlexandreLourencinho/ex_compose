@@ -8,3 +8,6 @@ build
 
 # env files
 .env
+
+# secrets
+.secrets

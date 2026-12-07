@@ -1,6 +1,8 @@
 name: container-compose-autonomous
 networks:
   autonomous-network:
+  db-network:
+    internal: true
 volumes:
   postgres-autonomous-data:
 services:
@@ -30,22 +32,27 @@ services:
         uid: "0"
         gid: "0"
     networks:
-      autonomous-network:
+      db-network:
         aliases:
           - db-postgres
     volumes:
       - postgres-autonomous-data:/var/lib/postgresql
   quarkus:
+    security_opt:
+      - no-new-privileges:true
     read_only: true
     tmpfs:
-      - /tmp
+      - /tmp:rw,nodev,nosuid,noexec
     cap_drop:
       - ALL
     depends_on:
       postgres:
         condition: service_healthy
     networks:
-      - autonomous-network
+      db-network:
+          aliases:
+            - backend
+      autonomous-network:
     secrets:
       - source: db_pw_prop
         target: /run/secrets/db_pw_prop/db.properties
