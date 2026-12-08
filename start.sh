@@ -1,58 +1,33 @@
+
 #!/usr/bin/env bash
-#first line precise which interpreter to use
-set -e #stop if errors
+# Use Bash as the script interpreter.
+set -e # Exit when a command fails.
 
 # ==========================================
 # INITIALIZATION
 # ==========================================
 
-echo "secrets initialization..."
+# Resolve the project root independently of the current working directory.
 PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-db_secret_file="$PROJECT_DIR/.secrets/db_pw.txt"
-quarkus_secret_file="$PROJECT_DIR/.secrets/db.properties"
-profiles=()
-compose_args=()
 
-if command -v cygpath > /dev/null 2>&1; then
-    db_secret_file="$(cygpath -w "$db_secret_file")"
-    quarkus_secret_file="$(cygpath -w "$quarkus_secret_file")"
-fi
-
-secret_db_name="db_password"
-secret_quarkus_name="db_pw_prop"
-db_secret_created=false
-refresh_db=false
-quarkus_secret_created=false
-refresh_quarkus=false
-CONTAINER_ENGINE="podman"
+# Initialize shared variables used by the sourced scripts.
+. "$PROJECT_DIR/scripts/variable_initialization.sh"
 
 # ==========================================
-# ENGINE SELECTION
+# ENGINE CONFIGURATION
 # ==========================================
 
+# Parse command-line arguments and configure the selected container engine.
 . "$PROJECT_DIR/scripts/engine_config.sh"
-
 
 # ==========================================
 # SECRET FILES VERIFICATION
 # ==========================================
 
-echo "secrets verification..."
+# Verify that all required secret files are available.
+. "$PROJECT_DIR/scripts/secret_files_verification.sh"
 
-if [[ -f "$db_secret_file" ]]; then
-    echo "Db secret file exist"
-else
-    echo "DB secret file is missing"
-    exit 1
-fi
-
-if [[ -f "$quarkus_secret_file" ]]; then
-    echo "Quarkus secret file exist"
-else
-    echo "Quarkus file is missing"
-    exit 1
-fi
-
+# Create missing checksum files before comparing secret file contents.
 if [[ ! -f "$db_pw_checksum" ]]; then
   touch "$db_pw_checksum"
 fi
@@ -63,8 +38,10 @@ fi
 
 if [[ "$CONTAINER_ENGINE" == "podman" ]]; then
 
+  # Retrieve existing Podman secrets before checking whether they need to be created.
   podman_secret_db=$("$CONTAINER_ENGINE" secret ls --filter name="^${secret_db_name}$" --format '{{.Name}}')
   podman_secret_quarkus=$("$CONTAINER_ENGINE" secret ls --filter name="^${secret_quarkus_name}$" --format '{{.Name}}')
+  podman_secret_pgadmin=$("$CONTAINER_ENGINE" secret ls --filter name="^${secret_pgadmin_name}$" --format '{{.Name}}')
 
   # ==========================================
   # PODMAN SECRET INITIALIZATION
@@ -78,42 +55,26 @@ fi
 # CHECKSUM VERIFICATION
 # ==========================================
 
-echo "Checking the quarkus pw checksum."
-quarkus_pw_checksum_value=$(sha256sum "$quarkus_secret_file" | cut -d ' ' -f 1)
-if [[ "$quarkus_pw_checksum_value" != "$(cat "$quarkus_pw_checksum")" ]]; then
-    echo "Quarkus secret checksum does not match."
-    refresh_quarkus=true
-else
-    echo "Quarkus checksum matches, nothing to do."
-fi
-
-echo "Checking the db pw checksum."
-db_pw_checksum_value=$(sha256sum "$db_secret_file" | cut -d ' ' -f 1)
-if [[ "$db_pw_checksum_value" != "$(cat "$db_pw_checksum")" ]]; then
-    echo "db secret checksum does not match."
-    refresh_db=true
-else
-    echo "db checksum matches, nothing to do."
-fi
+# Detect changes in secret files by comparing their SHA-256 checksums.
+. "$PROJECT_DIR/scripts/checksum_verification.sh"
 
 # ==========================================
 # SECRET REFRESH
 # ==========================================
 
+# Recreate existing Podman secrets when their source files have changed.
 . "$PROJECT_DIR/scripts/secret_refresh.sh"
 
 # ==========================================
 # COMPOSE STARTUP
 # ==========================================
 
+# Build the backend image and start the Compose services in detached mode.
 "$CONTAINER_ENGINE" compose "${compose_files[@]}" "${compose_args[@]}" up -d --build
 
-if [[ "$refresh_quarkus" == true ]]; then
-    echo "Refreshing quarkus checksum..."
-    printf '%s\n' "$quarkus_pw_checksum_value" > "$quarkus_pw_checksum"
-fi
+# ==========================================
+# CHECKSUM REFRESH
+# ==========================================
 
-if [[ "$refresh_db" == true ]]; then
-    echo "Refreshing db checksum..."
-    printf '%s\n' "$db_pw_checksum_value" > "$db_pw_checksum"
-fi
+# Store the new checksums only after Compose startup succeeds.
+. "$PROJECT_DIR/scripts/checksum_refresh.sh"
