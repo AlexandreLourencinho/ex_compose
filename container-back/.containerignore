@@ -11,3 +11,6 @@ build
 
 # secrets
 .secrets
+
+# scripts
+/scripts

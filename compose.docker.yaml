@@ -3,3 +3,5 @@ secrets:
     file: container-back/.secrets/db.properties
   db_password:
     file: container-back/.secrets/db_pw.txt
+  pgadmin_pw:
+    file: container-back/.secrets/pgadmin_pw.txt

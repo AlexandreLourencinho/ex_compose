@@ -7,9 +7,11 @@ set -e #stop if errors
 # ==========================================
 
 echo "secrets initialization..."
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-db_secret_file="$SCRIPT_DIR/container-back/.secrets/db_pw.txt"
-quarkus_secret_file="$SCRIPT_DIR/container-back/.secrets/db.properties"
+PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+db_secret_file="$PROJECT_DIR/.secrets/db_pw.txt"
+quarkus_secret_file="$PROJECT_DIR/.secrets/db.properties"
+profiles=()
+compose_args=()
 
 if command -v cygpath > /dev/null 2>&1; then
     db_secret_file="$(cygpath -w "$db_secret_file")"
@@ -28,7 +30,8 @@ CONTAINER_ENGINE="podman"
 # ENGINE SELECTION
 # ==========================================
 
-. "$SCRIPT_DIR/container-back/scripts/engine_config.sh"
+. "$PROJECT_DIR/scripts/engine_config.sh"
+
 
 # ==========================================
 # SECRET FILES VERIFICATION
@@ -67,7 +70,7 @@ if [[ "$CONTAINER_ENGINE" == "podman" ]]; then
   # PODMAN SECRET INITIALIZATION
   # ==========================================
 
-  . "$SCRIPT_DIR/container-back/scripts/podman_secrets.sh"
+  . "$PROJECT_DIR/scripts/podman_secrets.sh"
 
 fi
 
@@ -97,13 +100,13 @@ fi
 # SECRET REFRESH
 # ==========================================
 
-. "$SCRIPT_DIR/container-back/scripts/secret_refresh.sh"
+. "$PROJECT_DIR/scripts/secret_refresh.sh"
 
 # ==========================================
 # COMPOSE STARTUP
 # ==========================================
 
-"$CONTAINER_ENGINE" compose "${compose_files[@]}" up -d --build
+"$CONTAINER_ENGINE" compose "${compose_files[@]}" "${compose_args[@]}" up -d --build
 
 if [[ "$refresh_quarkus" == true ]]; then
     echo "Refreshing quarkus checksum..."

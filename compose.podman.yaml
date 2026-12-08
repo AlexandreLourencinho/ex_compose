@@ -3,3 +3,5 @@ secrets:
     external: true
   db_password:
     external: true
+  pgadmin_pw:
+    external: true
