@@ -1,7 +1,7 @@
 secrets:
   db_pw_prop:
-    file: container-back/.secrets/db.properties
+    file: .secrets/db.properties
   db_password:
-    file: container-back/.secrets/db_pw.txt
+    file: .secrets/db_pw.txt
   pgadmin_pw:
-    file: container-back/.secrets/pgadmin_pw.txt
+    file: .secrets/pgadmin_pw.txt
