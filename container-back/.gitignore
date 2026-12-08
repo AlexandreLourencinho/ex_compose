@@ -36,20 +36,20 @@ nb-configuration.xml
 .env/*
 !.env/.gitkeep
 
-.secrets/*
-!.secrets/.gitkeep
-!.secrets/.checksum/
+../.secrets/*
+!../.secrets/.gitkeep
+!../.secrets/.checksum/
 
-.secrets/.checksum/*
-!.secrets/.checksum/.gitkeep
-!.secrets/.checksum/docker/
-!.secrets/.checksum/podman/
+../.secrets/.checksum/*
+!../.secrets/.checksum/.gitkeep
+!../.secrets/.checksum/docker/
+!../.secrets/.checksum/podman/
 
-.secrets/.checksum/docker/*
-!.secrets/.checksum/docker/.gitkeep
+../.secrets/.checksum/docker/*
+!../.secrets/.checksum/docker/.gitkeep
 
-.secrets/.checksum/podman/*
-!.secrets/.checksum/podman/.gitkeep
+../.secrets/.checksum/podman/*
+!../.secrets/.checksum/podman/.gitkeep
 
 
 # Plugin directory
