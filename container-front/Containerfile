@@ -1,0 +1,30 @@
+# step one: build
+FROM node:26-alpine AS BUILD
+ARG INSTALL_ZSCALER=""
+
+WORKDIR /app
+# certificates management for zscaler env
+COPY certs/ /tmp/certs/
+
+RUN if [ "$INSTALL_ZSCALER" = "true" ]; then \
+        echo "zscaler certificates installation..." \
+        && cat /tmp/certs/zscaler.crt >> /tmp/bundle-zscaler.pem \
+        && cat /tmp/certs/zscaler_certificat.cer >> /tmp/bundle-zscaler.pem \
+        && cat /tmp/certs/zscaler_intermediate.crt >> /tmp/bundle-zscaler.pem; \
+    else \
+        echo "zscaler certificates installation skipped..."; \
+    fi
+
+ENV NODE_EXTRA_CA_CERTS=${INSTALL_ZSCALER:+/tmp/bundle-zscaler.pem}
+COPY package.json ./package.json
+COPY package-lock.json ./package-lock.json
+
+RUN npm ci
+
+COPY public/ ./public
+COPY src/ ./src/
+COPY tsconfig.app.json ./tsconfig.app.json
+COPY tsconfig.json ./tsconfig.json
+COPY angular.json ./angular.json
+
+RUN npm run build
